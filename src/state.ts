@@ -87,11 +87,18 @@ export function parseState(raw: unknown): ProjectState {
 }
 
 export async function loadState(dir: string): Promise<ProjectState | null> {
-  const file = Bun.file(`${dir}/${STATE_FILENAME}`)
-  if (!(await file.exists())) return null
+  const { readFile } = await import('node:fs/promises')
+  let text: string
+  try {
+    text = await readFile(`${dir}/${STATE_FILENAME}`, 'utf8')
+  } catch (e) {
+    const err = e as { code?: string }
+    if (err?.code === 'ENOENT') return null
+    throw e
+  }
   let raw: unknown
   try {
-    raw = await file.json()
+    raw = JSON.parse(text)
   } catch {
     throw new StarterpackError('state-invalid', `Invalid ${STATE_FILENAME}: file is not valid JSON.`)
   }
@@ -99,9 +106,9 @@ export async function loadState(dir: string): Promise<ProjectState | null> {
 }
 
 export async function saveState(dir: string, state: ProjectState): Promise<void> {
+  const { writeFile, rename } = await import('node:fs/promises')
   const path = `${dir}/${STATE_FILENAME}`
   const tmp = `${path}.tmp`
-  await Bun.write(tmp, `${JSON.stringify(state, null, 2)}\n`)
-  const { rename } = await import('node:fs/promises')
+  await writeFile(tmp, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
   await rename(tmp, path)
 }

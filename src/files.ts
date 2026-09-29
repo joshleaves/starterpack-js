@@ -8,19 +8,24 @@ export interface ApplySummary {
 }
 
 export async function fileExists(path: string): Promise<boolean> {
+  const { stat } = await import('node:fs/promises')
   try {
-    await Bun.file(path).text()
+    await stat(path)
     return true
   } catch {
-    const f = Bun.file(path)
-    return await f.exists()
+    return false
   }
 }
 
 export async function readIfExists(path: string): Promise<string | null> {
-  const f = Bun.file(path)
-  if (!(await f.exists())) return null
-  return await f.text()
+  const { readFile } = await import('node:fs/promises')
+  try {
+    return await readFile(path, 'utf8')
+  } catch (e) {
+    const err = e as { code?: string }
+    if (err?.code === 'ENOENT') return null
+    throw e
+  }
 }
 
 /**
