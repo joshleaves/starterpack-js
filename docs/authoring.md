@@ -48,6 +48,8 @@ Add with `starterpack add @owner/pack`, refresh with `starterpack update @owner/
 Refresh re-renders current source at the latest commit and overwrites outputs. Files the
 new version stops producing are left in place; local edits are overwritten and left dirty
 for `git diff` review. Set `"update": false` to hand ownership to the user permanently.
+If you add `"update": false` to an already-tracked snippet, users get one final refresh
+that detaches them; afterwards `starterpack update` refuses that snippet.
 
 ## Rules
 

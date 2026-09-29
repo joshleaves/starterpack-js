@@ -6,7 +6,7 @@ export interface RenderPlan {
 
 /** Naive lexical placeholder substitution. Any non-empty string may be a placeholder. */
 export function applyVariables(input: string, variables: Record<string, string>): string {
-  const keys = Object.keys(variables).sort((a, b) => b.length - a.length)
+  const keys = Object.keys(variables).sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0))
   let out = input
   for (const k of keys) {
     const v = variables[k] as string

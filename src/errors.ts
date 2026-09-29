@@ -1,5 +1,6 @@
 export type ErrorCode =
   | 'invalid-pack-ref'
+  | 'invalid-args'
   | 'repo-not-found'
   | 'pack-not-found'
   | 'manifest-missing'
@@ -10,6 +11,7 @@ export type ErrorCode =
   | 'already-initialized'
   | 'not-initialized'
   | 'update-detached'
+  | 'write-failed'
   | 'network'
   | 'auth'
   | 'ref-not-found'

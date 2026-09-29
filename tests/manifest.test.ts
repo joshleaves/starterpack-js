@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseManifest, parsePackRef } from '../src/manifest.ts'
+import { parseManifest, parseOwnerRef, parsePackRef } from '../src/manifest.ts'
 
 describe('pack refs', () => {
   it('parses @owner/pack', () => {
@@ -8,6 +8,12 @@ describe('pack refs', () => {
 
   it('rejects bare names', () => {
     expect(() => parsePackRef('demo/ts-jwt')).toThrow(/Invalid pack reference/)
+  })
+
+  it('parses @owner for listing', () => {
+    expect(parseOwnerRef('@demo')).toBe('demo')
+    expect(() => parseOwnerRef('@demo/pack')).toThrow(/Invalid owner reference/)
+    expect(() => parseOwnerRef('demo')).toThrow(/Invalid owner reference/)
   })
 })
 
@@ -36,5 +42,14 @@ describe('manifest', () => {
 
   it('rejects unknown kinds', () => {
     expect(() => parseManifest({ kind: 'recipe' }, 'test')).toThrow(/must be "setup" or "snippet"/)
+  })
+
+  it('rejects any update flag on setups', () => {
+    expect(() => parseManifest({ kind: 'setup', variables: {}, update: true }, 'test')).toThrow(
+      /must not declare "update"/
+    )
+    expect(() => parseManifest({ kind: 'setup', variables: {}, update: false }, 'test')).toThrow(
+      /must not declare "update"/
+    )
   })
 })

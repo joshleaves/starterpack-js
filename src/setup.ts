@@ -41,9 +41,6 @@ export async function runSetup(ref: string, opts: SetupOptions): Promise<void> {
   }
   const prefill: Record<string, string> = { ...parseVarFlags(opts.varFlags) }
   const placeholders = snap.manifest.variables
-  for (const [k, v] of Object.entries(existing?.snippets[id]?.variables ?? {})) {
-    if (prefill[k] === undefined) prefill[k] = v
-  }
   const variables = await promptVariables(placeholders, prefill)
   const missing = Object.keys(placeholders).filter((k) => (variables[k] ?? '').length === 0)
   if (missing.length > 0) {
@@ -57,7 +54,6 @@ export async function runSetup(ref: string, opts: SetupOptions): Promise<void> {
   // Only commit state after all writes succeed.
   const state = existing ?? emptyState()
   state.setup = { pack: id, sha: snap.sha, variables }
-  state.version = 1
   await saveState(dir, state)
   console.log(`Wrote ${summary.written.length} new, overwrote ${summary.overwritten.length}. Provenance recorded in .starterpack.json.`)
   const commands = snap.manifest.commands ?? []

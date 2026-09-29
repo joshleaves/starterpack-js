@@ -34,4 +34,10 @@ describe('lexical placeholders', () => {
       /Missing value/
     )
   })
+
+  it('breaks same-length placeholder ties alphabetically, regardless of key order', () => {
+    const vars = { BC: 'y', AB: 'x' }
+    expect(applyVariables('ABC', vars)).toBe('xC')
+    expect(applyVariables('ABC', { AB: 'x', BC: 'y' })).toBe('xC')
+  })
 })

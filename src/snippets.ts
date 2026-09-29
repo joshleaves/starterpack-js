@@ -1,6 +1,6 @@
 import { StarterpackError } from './errors.ts'
 import { parsePackRef, packId } from './manifest.ts'
-import { loadState, saveState, emptyState } from './state.ts'
+import { loadState, saveState, emptyState, type SnippetRecord } from './state.ts'
 import { renderFiles, validateNoEmptyPaths } from './render.ts'
 import { applyPlan } from './files.ts'
 import { parseVarFlags, promptVariables } from './prompt.ts'
@@ -62,10 +62,13 @@ export async function runUpdate(ref: string, opts: SnippetOptions): Promise<void
   const dir = opts.dir
   const source = opts.source ?? defaultSource()
   const state = await loadState(dir)
-  if (!state || state.snippets[id] === undefined) {
+  if (!state) {
     throw new StarterpackError('not-initialized', `Snippet "${id}" is not added to this project.`, 'Use `starterpack add @owner/pack` first.')
   }
-  const record = state.snippets[id] as { pack: string; sha: string; variables: Record<string, string>; update: boolean }
+  const record: SnippetRecord | undefined = state.snippets[id]
+  if (record === undefined) {
+    throw new StarterpackError('not-initialized', `Snippet "${id}" is not added to this project.`, 'Use `starterpack add @owner/pack` first.')
+  }
   if (record.update === false) {
     throw new StarterpackError('update-detached', `Snippet "${id}" is marked update:false and is detached from refreshes.`)
   }
@@ -90,9 +93,12 @@ export async function runUpdate(ref: string, opts: SnippetOptions): Promise<void
   for (const f of plan.files) console.log(`  write ${f.path}`)
   // V0 policy: never delete files that the new version no longer produces.
   const summary = await applyPlan(dir, plan)
-  record.sha = snap.sha
-  record.variables = variables
-  if (snap.manifest.update === false) record.update = false
+  state.snippets[id] = {
+    pack: record.pack,
+    sha: snap.sha,
+    variables,
+    update: snap.manifest.update === false ? false : record.update,
+  }
   await saveState(dir, state)
   console.log(`Wrote ${summary.written.length} new, overwrote ${summary.overwritten.length}. Files not produced anymore were left in place. Review with git diff.`)
 }

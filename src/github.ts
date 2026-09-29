@@ -111,8 +111,24 @@ export async function listRemotePacks(owner: string, fetchFn: FetchFn = fetch): 
   } catch (e) {
     throw new StarterpackError('network', `Network failure listing packs: ${String(e)}`)
   }
-  if (!res.ok) throw toStarterpackError(res, await readGithubError(res), 'listing packs')
+  if (!res.ok) {
+    if (res.status === 404) {
+      throw new StarterpackError(
+        'ref-not-found',
+        `Resolved commit ${sha} not found in ${owner}/starterpacks while listing packs.`,
+        'The source may have changed; retry the operation.'
+      )
+    }
+    throw toStarterpackError(res, await readGithubError(res), 'listing packs')
+  }
   const j = (await res.json()) as { tree?: unknown; truncated?: boolean }
+  if (j.truncated === true) {
+    throw new StarterpackError(
+      'network',
+      `GitHub truncated the file tree while listing packs for @${owner}.`,
+      'The repository is too large to list reliably; narrow the repo or retry.'
+    )
+  }
   if (!Array.isArray(j.tree)) throw new StarterpackError('network', 'GitHub did not return a file tree while listing packs.')
   const manifests = (j.tree as TreeItem[]).filter(
     (t) => t.type === 'blob' && typeof t.path === 'string' && (t.path as string).endsWith(`/${MANIFEST_FILENAME}`)
@@ -123,7 +139,9 @@ export async function listRemotePacks(owner: string, fetchFn: FetchFn = fetch): 
     const segs = path.split('/')
     if (segs.length !== 2) continue
     const pack = segs[0] as string
-    if (typeof m.sha !== 'string') continue
+    if (typeof m.sha !== 'string') {
+      throw new StarterpackError('network', `GitHub returned a malformed tree entry for pack "${pack}".`)
+    }
     const blob = await fetchBlobForRepo(owner, m.sha, fetchFn)
     let manifest: PackManifest
     try {
@@ -146,7 +164,16 @@ export async function fetchBlobForRepo(owner: string, sha: string, fetchFn: Fetc
   } catch (e) {
     throw new StarterpackError('network', `Network failure fetching manifest blob: ${String(e)}`)
   }
-  if (!res.ok) throw toStarterpackError(res, await readGithubError(res), 'fetching manifest')
+  if (!res.ok) {
+    if (res.status === 404) {
+      throw new StarterpackError(
+        'ref-not-found',
+        `GitHub object ${sha} not found in ${owner}/starterpacks while fetching pack content.`,
+        'The source may have changed; retry the operation.'
+      )
+    }
+    throw toStarterpackError(res, await readGithubError(res), 'fetching manifest')
+  }
   const j = (await res.json()) as { content?: unknown; encoding?: unknown }
   if (typeof j.content !== 'string') throw new StarterpackError('network', 'GitHub blob response had no content.')
   if (j.encoding === 'base64') {
@@ -176,7 +203,14 @@ export async function fetchPackSnapshot(owner: string, pack: string, fetchFn: Fe
     if (treeRes.status === 404) throw new StarterpackError('pack-not-found', `Pack "@${owner}/${pack}" not found.`, 'Check the pack name with `starterpack list @owner`.')
     throw toStarterpackError(treeRes, msg, 'fetching pack snapshot')
   }
-  const tree = (await treeRes.json()) as { tree?: TreeItem[] }
+  const tree = (await treeRes.json()) as { tree?: TreeItem[]; truncated?: boolean }
+  if (tree.truncated === true) {
+    throw new StarterpackError(
+      'network',
+      `GitHub truncated the file tree while fetching "@${owner}/${pack}".`,
+      'The repository is too large to snapshot reliably; narrow the repo or retry.'
+    )
+  }
   if (!Array.isArray(tree.tree)) throw new StarterpackError('network', 'GitHub did not return a file tree for the pack snapshot.')
   const prefix = `${pack}/`
   const blobs = (tree.tree as TreeItem[]).filter(
@@ -201,7 +235,9 @@ export async function fetchPackSnapshot(owner: string, pack: string, fetchFn: Fe
   for (const b of blobs) {
     const fullPath = b.path as string
     if (fullPath === `${pack}/${MANIFEST_FILENAME}`) continue
-    if (typeof b.sha !== 'string') continue
+    if (typeof b.sha !== 'string') {
+      throw new StarterpackError('network', `GitHub returned a malformed tree entry for "${fullPath}".`)
+    }
     const rel = fullPath.slice(prefix.length)
     if (rel.length === 0) continue
     const content = await fetchBlobForRepo(owner, b.sha, fetchFn)

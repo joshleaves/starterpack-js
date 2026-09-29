@@ -94,6 +94,9 @@ export async function loadState(dir: string): Promise<ProjectState | null> {
   } catch (e) {
     const err = e as { code?: string }
     if (err?.code === 'ENOENT') return null
+    if (err?.code === 'EISDIR') {
+      throw new StarterpackError('state-invalid', `Invalid ${STATE_FILENAME}: path is a directory, expected a JSON file.`)
+    }
     throw e
   }
   let raw: unknown
@@ -108,7 +111,7 @@ export async function loadState(dir: string): Promise<ProjectState | null> {
 export async function saveState(dir: string, state: ProjectState): Promise<void> {
   const { writeFile, rename } = await import('node:fs/promises')
   const path = `${dir}/${STATE_FILENAME}`
-  const tmp = `${path}.tmp`
+  const tmp = `${path}.${process.pid}.tmp`
   await writeFile(tmp, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
   await rename(tmp, path)
 }

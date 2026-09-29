@@ -3,7 +3,7 @@ import { Command } from 'commander'
 import { runSetup } from './setup.ts'
 import { runAdd, runUpdate } from './snippets.ts'
 import { loadState } from './state.ts'
-import { parsePackRef } from './manifest.ts'
+import { parseOwnerRef } from './manifest.ts'
 import { StarterpackError } from './errors.ts'
 import { defaultSource } from './source.ts'
 
@@ -54,7 +54,7 @@ program
       return
     }
     const at = owner.startsWith('@') ? owner : `@${owner}`
-    const { owner: o } = parsePackRef(`${at}/_`)
+    const o = parseOwnerRef(at)
     const source = defaultSource()
     const packs = await source.listPacks(o)
     if (packs.length === 0) {

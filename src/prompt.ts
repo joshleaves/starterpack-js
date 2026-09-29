@@ -1,11 +1,14 @@
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
+import { StarterpackError } from './errors.ts'
 
 export function parseVarFlags(flags: string[] | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   for (const f of flags ?? []) {
     const eq = f.indexOf('=')
-    if (eq <= 0) throw new Error(`Invalid --var "${f}". Expected --var NAME=value.`)
+    if (eq <= 0) {
+      throw new StarterpackError('invalid-args', `Invalid --var "${f}". Expected --var NAME=value.`)
+    }
     out[f.slice(0, eq)] = f.slice(eq + 1)
   }
   return out
@@ -25,7 +28,8 @@ export async function promptVariables(
   if (!isInteractive()) {
     const missing = keys.filter((k) => prefill[k] === undefined)
     if (missing.length > 0) {
-      throw new Error(
+      throw new StarterpackError(
+        'variable-missing',
         `Missing required variables ${missing.map((m) => `"${m}"`).join(', ')}. Pass them with --var NAME=value or run interactively.`
       )
     }

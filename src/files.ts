@@ -1,5 +1,6 @@
-import { mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { StarterpackError } from './errors.ts'
 import type { RenderPlan } from './render.ts'
 
 export interface ApplySummary {
@@ -39,24 +40,41 @@ export async function applyPlan(dir: string, plan: RenderPlan): Promise<ApplySum
   const pending: { abs: string; rel: string; content: string; existed: boolean; changed: boolean }[] = []
   for (const f of plan.files) {
     const abs = join(dir, f.path)
-    const prev = await readIfExists(abs)
-    pending.push({ abs, rel: f.path, content: f.content, existed: prev !== null, changed: prev !== null && prev !== f.content })
+    let prev: string | null = null
+    let blocked = false
+    try {
+      prev = await readIfExists(abs)
+    } catch (e) {
+      // A directory (or other non-file) at an output path: warn now, fail loudly on write.
+      if ((e as { code?: string })?.code === 'EISDIR') blocked = true
+      else throw e
+    }
+    pending.push({
+      abs,
+      rel: f.path,
+      content: f.content,
+      existed: prev !== null || blocked,
+      changed: blocked || (prev !== null && prev !== f.content),
+    })
   }
   const collisions = pending.filter((p) => p.existed && p.changed)
   for (const c of collisions) {
     console.warn(`Warning: overwriting existing file with different contents: ${c.rel} (review with git diff)`)
   }
   for (const p of pending) {
-    await mkdir(dirname(p.abs), { recursive: true })
-    await writeFile(p.abs, p.content, 'utf8')
+    try {
+      await mkdir(dirname(p.abs), { recursive: true })
+      await writeFile(p.abs, p.content, 'utf8')
+    } catch (e) {
+      const done = written.length + overwritten.length
+      throw new StarterpackError(
+        'write-failed',
+        `Failed writing "${p.rel}" after ${done} of ${pending.length} file(s) were written: ${String(e)}. ` +
+          `State was not updated; review the working tree before retrying.`
+      )
+    }
     if (p.existed) overwritten.push(p.rel)
     else written.push(p.rel)
   }
   return { written, overwritten }
-}
-
-export async function removeEmptyDirs(): Promise<void> {
-  // Intentionally unimplemented in V0: without ownership tracking we never delete.
-  await Promise.resolve()
-  void rm
 }

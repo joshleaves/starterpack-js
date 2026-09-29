@@ -26,6 +26,18 @@ export function packId(owner: string, pack: string): string {
   return `@${owner}/${pack}`
 }
 
+export function parseOwnerRef(ref: string): string {
+  const m = /^@([^/\s]+)$/.exec(ref.trim())
+  if (!m) {
+    throw new StarterpackError(
+      'invalid-pack-ref',
+      `Invalid owner reference "${ref}". Expected @owner.`,
+      'Example: starterpack list @joshleaves'
+    )
+  }
+  return m[1] as string
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
@@ -81,10 +93,10 @@ export function parseManifest(raw: unknown, where: string): PackManifest {
       throw new StarterpackError('manifest-invalid', `Invalid manifest at ${where}: "update" must be a boolean.`)
     }
     update = raw['update']
-    if (kind === 'setup' && update === false) {
+    if (kind === 'setup') {
       throw new StarterpackError(
         'manifest-invalid',
-        `Invalid manifest at ${where}: setups are always one-shot; "update: false" only applies to snippets.`
+        `Invalid manifest at ${where}: setups are always one-shot and must not declare "update".`
       )
     }
   }

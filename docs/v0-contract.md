@@ -13,6 +13,10 @@ as tightened by the implementation Q&A.
 - Provenance records the exact SHA actually rendered. No invented package versions.
 - Auth is ephemeral process config (`GITHUB_TOKEN`/`GH_TOKEN` env). Tokens are never
   persisted in pack manifests or project state.
+- `STARTERPACK_GITHUB_API` overrides the API base (tests and GitHub Enterprise-style
+  setups); the token is sent only to that configured base.
+- Snapshots are fetched with one git-tree call plus one blob call per file in V0
+  (simple, but chatty for large packs — see backlog tarball work).
 - Errors distinguish: repo not found, pack not found, manifest missing/invalid,
   ref not found, auth failure, rate limit, network failure.
 
@@ -73,7 +77,9 @@ Versioned, human-readable, machine-owned. Humans modify it through the CLI, not 
 ## File policy (V0)
 
 - Plan first (fetch, validate, render fully), mutate second. State advances only after
-  all writes succeed; a failed refresh never advances the stored SHA.
+  all writes succeed; a failed refresh never advances the stored SHA. If writes fail
+  partway, the error reports how many files were written so the tree can be reviewed
+  before retrying.
 - Updates re-render and overwrite the files produced by the new snapshot. They never
   delete files the new version no longer produces.
 - Snippets do not own generated files. Local edits are expected; refresh overwrites and
@@ -87,6 +93,8 @@ Versioned, human-readable, machine-owned. Humans modify it through the CLI, not 
 - Display each exact command and require explicit per-command approval (`y/N`).
 - No blanket yes-to-all in V0. Rejecting skips that command and continues.
 - Non-interactive runs skip command execution and print what would have run.
+- Approved commands run in the foreground until they exit; interrupt a hung command
+  with Ctrl-C like any other terminal process. V0 sets no timeout so long installs work.
 - Starterpack never depends on the target being a git repo.
 
 ## CLI
@@ -101,5 +109,7 @@ starterpack list [@owner]
 - `setup` refuses when `.starterpack.json` already has a setup; wrong kinds are rejected
   with guidance toward the correct subcommand.
 - `add` refuses duplicates; `update` refuses unknown or `update:false` snippets.
+  If the source newly declares `update:false`, one final refresh applies and the
+  snippet detaches; later updates are refused.
 - Bare `list` shows installed setup/snippets; `list @owner` shows remote packs with kinds.
 - Exit code `0` on success, non-zero on usage, validation, source, or render errors.
