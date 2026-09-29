@@ -1,0 +1,9 @@
+{
+  "kind": "setup",
+  "description": "Demo Cloudflare-style setup",
+  "variables": {
+    "MY_PROJECT_NAME": "Your project name",
+    "MY_BASE_CLASS": "Your base class name"
+  },
+  "commands": ["git init", "bun install"]
+}

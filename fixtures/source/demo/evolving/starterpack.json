@@ -1,0 +1,7 @@
+{
+  "kind": "snippet",
+  "description": "Evolving snippet v1",
+  "variables": {
+    "MY_WIDGET": "Widget name"
+  }
+}

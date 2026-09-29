@@ -1,0 +1,8 @@
+{
+  "kind": "snippet",
+  "description": "Detached snippet",
+  "variables": {
+    "MY_TOKEN": "Token placeholder"
+  },
+  "update": false
+}

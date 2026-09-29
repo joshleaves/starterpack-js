@@ -1,0 +1,7 @@
+{
+  "kind": "snippet",
+  "description": "Demo refreshable JWT snippet",
+  "variables": {
+    "MY_BASE_CLASS": "Your base class name"
+  }
+}
