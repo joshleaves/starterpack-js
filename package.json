@@ -1,0 +1,28 @@
+{
+  "name": "starterpack",
+  "version": "0.1.0",
+  "description": "GitHub-backed setups and refreshable vendored code snippets with explicit provenance.",
+  "type": "module",
+  "bin": {
+    "starterpack": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "vitest run",
+    "lint": "bunx oxlint",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/bun": "latest",
+    "@types/tar": "^7.0.87",
+    "vitest": "^5.0.2"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "commander": "^15.0.0",
+    "tar": "^7.5.22"
+  }
+}
